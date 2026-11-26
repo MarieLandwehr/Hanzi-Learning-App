@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4e6d2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1511" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Cosy spaced-repetition flashcards for Chinese characters and phrases.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Hanzi Hearth</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Nunito:wght@400;600;700&family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow reading column, like a notebook page. Header, stats, tabs, then a single card panel with a fixed action bar at the bottom. */
+:root {
+  --bg: #f4e6d2;
+  --surface: #fff5e6;
+  --surface-2: #f9e8d0;
+  --ink: #3a2418;
+  --ink-soft: #7a5b47;
+  --line: #e0c8a8;
+  --accent: #b8481a;
+  --accent-ink: #fff5e6;
+  --mustard: #8a5a00;
+  --moss: #4f5e22;
+  --berry: #8e3b46;
+  --shadow: 0 1px 0 rgba(58, 36, 24, .05), 0 10px 28px -14px rgba(94, 50, 20, .35);
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-hanzi: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1f1511; --surface: #2b1e17; --surface-2: #35261d; --ink: #f4e4cf; --ink-soft: #bfa48b;
+    --line: #4d382b; --accent: #f29559; --accent-ink: #2a140a; --mustard: #e8bb5c; --moss: #b5c777; --berry: #e58c9b;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 28px -14px rgba(0, 0, 0, .7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1f1511; --surface: #2b1e17; --surface-2: #35261d; --ink: #f4e4cf; --ink-soft: #bfa48b;
+  --line: #4d382b; --accent: #f29559; --accent-ink: #2a140a; --mustard: #e8bb5c; --moss: #b5c777; --berry: #e58c9b;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .3), 0 12px 28px -14px rgba(0, 0, 0, .7);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.5 var(--font-body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app {
+  max-width: 560px; margin: 0 auto;
+  padding-block: 18px 150px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark {
+  width: 44px; height: 44px; border-radius: 14px; background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; font: 700 24px/1 var(--font-hanzi); flex: none;
+}
+h1 { margin: 0; font: 700 26px/1.1 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.stats { display: flex; gap: 28px; margin-top: 18px; flex-wrap: wrap; }
+.stat b { display: block; font: 700 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+
+.tabs { display: flex; gap: 4px; margin-top: 0; border-bottom: 1px solid var(--line); }
+.tab { flex: 1; background: none; border: 0; padding: 12px 4px; font-weight: 700; color: var(--ink-soft); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.sync { margin: 12px 0 0; font-size: 13px; color: var(--ink-soft); min-height: 20px; }
+
+.controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 12px; }
+.select-wrap { flex: 1; min-width: 0; }
+select, .btn-quiet {
+  width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; font-weight: 600;
+}
+.btn-quiet { width: auto; }
+select { appearance: auto; }
+
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); margin-top: 16px; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .3s ease; }
+.meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.panel { position: relative; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px 18px 24px; box-shadow: var(--shadow); }
+.glyph { display: block; margin: 0 auto; background: none; border: 0; padding: 0; }
+.grid-row { --n: 1; --cell: max(44px, min(240px, calc((min(100vw, 560px) - 96px) / var(--n)))); display: flex; flex-wrap: wrap; justify-content: center; }
+.cell { position: relative; width: var(--cell); height: var(--cell); border: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 6px; display: grid; place-items: center; }
+.cell + .cell { margin-left: -2px; }
+.cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cell line { stroke: color-mix(in srgb, var(--accent) 35%, transparent); stroke-width: 1; stroke-dasharray: 4 4; }
+.hz { position: relative; font: 500 calc(var(--cell) * .66)/1 var(--font-hanzi); color: var(--ink); white-space: nowrap; }
+.hint { text-align: center; margin: 14px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+.comps { margin-top: 18px; border: 1.5px dashed var(--line); border-radius: 18px; padding: 14px; }
+.label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--ink-soft); margin: 0 0 8px; }
+.comp-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; }
+.comp { text-align: center; min-width: 84px; }
+.comp .hz-s { font: 500 38px/1.1 var(--font-hanzi); }
+.comp .py { display: block; font: italic 500 17px var(--font-display); color: var(--accent); }
+.comp .en { font-size: 14px; color: var(--ink-soft); }
+.plus { color: var(--accent); opacity: .7; font-size: 20px; }
+.comp-none { margin: 0; text-align: center; color: var(--ink-soft); font-size: 14px; }
+
+.back { margin-top: 20px; padding-top: 20px; border-top: 1.5px dashed var(--line); display: grid; gap: 14px; }
+.sound { display: flex; align-items: center; gap: 12px; }
+.speak { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-items: center; color: var(--ink); }
+.speak svg { width: 20px; height: 20px; }
+.pinyin { font: italic 500 34px/1.1 var(--font-display); color: var(--accent); }
+.meaning { margin: 0; font: 500 26px/1.25 var(--font-display); text-wrap: balance; }
+.pill { justify-self: start; margin: 0; padding: 6px 14px; border-radius: 99px; font-weight: 700; font-size: 14px; color: var(--mustard); background: color-mix(in srgb, var(--mustard) 16%, transparent); }
+.word { margin: 0; font-size: 17px; }
+.word .hz-s { font: 500 24px var(--font-hanzi); }
+.word i { font-family: var(--font-display); color: var(--ink-soft); }
+.sentence { background: var(--surface-2); border-radius: 18px; padding: 14px 16px; display: grid; gap: 4px; }
+.sentence .line { display: flex; align-items: center; gap: 12px; }
+.sentence .zh { font: 500 24px/1.4 var(--font-hanzi); }
+.hl { color: var(--accent); font-weight: 700; }
+.sentence .py2 { font: italic 500 16px var(--font-display); color: var(--ink-soft); margin: 0; }
+.sentence .en2 { margin: 0; }
+
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--bg); border-top: 1px solid var(--line);
+  padding: 12px max(16px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px));
+}
+.bar-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.primary { grid-column: 1 / -1; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 16px; padding: 17px; font-weight: 800; font-size: 18px; }
+.grade { border-radius: 16px; padding: 12px 6px; font-weight: 800; font-size: 16px; border: 1px solid; display: grid; gap: 2px; line-height: 1.2; }
+.grade small { font-weight: 600; font-size: 13px; opacity: .85; }
+.g-again { color: var(--berry); border-color: color-mix(in srgb, var(--berry) 45%, transparent); background: color-mix(in srgb, var(--berry) 13%, var(--surface)); }
+.g-hard { color: var(--mustard); border-color: color-mix(in srgb, var(--mustard) 45%, transparent); background: color-mix(in srgb, var(--mustard) 13%, var(--surface)); }
+.g-good { color: var(--moss); border-color: color-mix(in srgb, var(--moss) 45%, transparent); background: color-mix(in srgb, var(--moss) 13%, var(--surface)); }
+
+.done { text-align: center; padding: 18px 6px 8px; display: grid; gap: 10px; justify-items: center; }
+.done svg { width: 72px; height: 72px; }
+.done h2 { margin: 0; font: 700 24px var(--font-display); }
+.done p { margin: 0; color: var(--ink-soft); max-width: 36ch; }
+.done .btn-quiet { margin-top: 8px; }
+
+.search { margin-top: 12px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; }
+.list { display: grid; gap: 10px; margin-top: 12px; }
+.row { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.row-head { width: 100%; display: flex; align-items: center; gap: 14px; background: none; border: 0; padding: 12px 14px; text-align: left; }
+.row-head .hz-s { font: 500 38px/1.1 var(--font-hanzi); min-width: 56px; max-width: 42%; text-align: center; flex: none; overflow-wrap: anywhere; }
+.row-head .txt { flex: 1; min-width: 0; }
+.row-head .py { font: italic 500 18px var(--font-display); color: var(--accent); display: block; }
+.row-head .en { color: var(--ink-soft); font-size: 14px; overflow-wrap: anywhere; }
+.chip { flex: none; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+.chip.new { color: var(--mustard); background: color-mix(in srgb, var(--mustard) 16%, transparent); }
+.chip.learning { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.chip.learned { color: var(--moss); background: color-mix(in srgb, var(--moss) 18%, transparent); }
+.row .back { margin: 0; padding: 16px 14px 18px; }
+.empty { color: var(--ink-soft); text-align: center; padding: 24px 8px; }
+
+.add { display: grid; gap: 14px; margin-top: 16px; }
+.add h2 { margin: 0; font: 700 20px var(--font-display); }
+.add p { margin: 0; color: var(--ink-soft); }
+.add textarea { width: 100%; min-height: 150px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font: 14px/1.45 ui-monospace, "SF Mono", Menlo, monospace; resize: vertical; }
+.add .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 14px; padding: 12px 18px; font-weight: 800; }
+.msg { min-height: 24px; font-weight: 700; }
+.msg.ok { color: var(--moss); }
+.msg.err { color: var(--berry); }
+.file-label { display: inline-block; }
+.file-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-label:focus-within span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Märchen touches: storybook sky, a pine-forest horizon, sparkles on the card, and a hedgehog who celebrates. */
+.hdr { position: relative; }
+.story { background: color-mix(in srgb, var(--moss) 13%, transparent); border-radius: 18px; padding: 14px 16px; }
+.story p:last-child { margin: 0; }
+.setting { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 10px 16px; }
+.setting-text { display: grid; min-width: 0; font-weight: 700; }
+.setting small { color: var(--ink-soft); font-size: 13px; font-weight: 600; }
+.stepper { display: flex; align-items: center; gap: 4px; flex: none; }
+.stepper button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); font: 700 20px/1 var(--font-body); }
+.stepper output { min-width: 34px; text-align: center; font: 700 20px var(--font-display); font-variant-numeric: tabular-nums; }
+.sky { position: absolute; right: 0; top: -6px; width: 92px; height: auto; pointer-events: none; }
+.tagline { margin: 2px 0 0; font: italic 500 15px/1.2 var(--font-display); color: var(--ink-soft); }
+.trees { margin-top: 14px; height: 34px; color: color-mix(in srgb, var(--moss) 38%, var(--bg)); }
+.trees svg { display: block; width: 100%; height: 100%; }
+.panel::before, .panel::after { content: "✦"; position: absolute; top: 12px; color: var(--mustard); font-size: 15px; opacity: .8; }
+.panel::before { left: 16px; }
+.panel::after { right: 16px; }
+.tw { animation: tw 2.8s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes tw { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+.party { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; padding: 14px 4px 6px; overflow: hidden; }
+.party h2 { margin: 0; font: 700 26px/1.15 var(--font-display); text-wrap: balance; }
+.party p { margin: 0; color: var(--ink-soft); max-width: 34ch; }
+.hedgehog { width: min(58vw, 210px); height: auto; transform-origin: 50% 100%; animation: hop .8s ease-in-out 3; }
+.glow { animation: glow 2.4s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(-2deg); } 70% { transform: translateY(0) rotate(1deg); } }
+@keyframes glow { 0%, 100% { opacity: .3; } 50% { opacity: .6; } }
+.leaf { position: absolute; top: -16px; left: var(--x); width: 12px; height: 16px; border-radius: 0 100% 0 100%; opacity: 0; animation: fall var(--dur) ease-in var(--delay) 1 forwards; pointer-events: none; }
+.leaf.c1 { background: var(--accent); } .leaf.c2 { background: var(--mustard); } .leaf.c3 { background: var(--moss); } .leaf.c4 { background: var(--berry); }
+@keyframes fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(380px) translateX(var(--dx)) rotate(540deg); } }
+
+.phrase-front { min-height: 190px; display: grid; place-content: center; gap: 12px; text-align: center; padding: 18px 4px 4px; }
+.phrase-en { margin: 0; font: 500 32px/1.2 var(--font-display); text-wrap: balance; }
+.zh-big { margin: 0; font: 500 38px/1.3 var(--font-hanzi); text-wrap: balance; }
+.usage { margin: 0; padding: 10px 14px; border-radius: 14px; font-weight: 600; color: var(--mustard); background: color-mix(in srgb, var(--mustard) 16%, transparent); }
+.dlg { display: grid; gap: 14px; }
+.dlg-line { display: flex; align-items: flex-start; gap: 12px; }
+.dlg-line > div { min-width: 0; }
+.who { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.ph-badge { font: 500 32px/1 var(--font-hanzi); width: 56px; text-align: center; flex: none; color: var(--accent); }
+.zhline { display: block; font: 500 20px/1.3 var(--font-hanzi); overflow-wrap: anywhere; }
+.chips { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.chipbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 14px; font-weight: 700; color: var(--ink-soft); }
+.chipbtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) { .progress i { transition: none; } .tw, .hedgehog, .glow { animation: none; } .leaf { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <svg class="sky" viewBox="0 0 96 56" aria-hidden="true">
+      <circle cx="70" cy="26" r="15" fill="var(--mustard)"/><circle cx="77" cy="21" r="13" fill="var(--bg)"/>
+      <path class="tw" transform="translate(24 16)" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="var(--mustard)"/>
+      <path class="tw" style="--d:.9s" transform="translate(50 8) scale(.7)" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="var(--mustard)"/>
+      <path class="tw" style="--d:1.7s" transform="translate(88 46) scale(.6)" d="M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z" fill="var(--mustard)"/>
+    </svg>
+    <div class="brand"><div class="mark" aria-hidden="true">字</div><div><h1>Hanzi Hearth</h1><p class="tagline">Once upon a character…</p></div></div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sTotal">0</b><span>cards</span></div>
+      <div class="stat"><b id="sDue">0</b><span>due today</span></div>
+      <div class="stat"><b id="sLearned">0</b><span>learned</span></div>
+    </div>
+  </header>
+
+  <div class="trees" aria-hidden="true"><svg id="trees" viewBox="0 0 560 34" preserveAspectRatio="xMaxYMax slice" fill="currentColor"></svg></div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="tab-cards" data-tab="cards" aria-selected="true">Cards</button>
+    <button class="tab" role="tab" id="tab-chars" data-tab="chars" aria-selected="false">Library</button>
+    <button class="tab" role="tab" id="tab-add" data-tab="add" aria-selected="false">Add</button>
+  </nav>
+  <p class="sync" id="sync"></p>
+
+  <section id="view-cards">
+    <div class="setting">
+      <div class="setting-text"><span id="capLabel">New cards per day</span><small id="newInfo"></small></div>
+      <div class="stepper" role="group" aria-labelledby="capLabel">
+        <button type="button" data-act="capDown" aria-label="Fewer new cards per day">−</button>
+        <output id="capVal" aria-live="polite">10</output>
+        <button type="button" data-act="capUp" aria-label="More new cards per day">+</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="select-wrap">
+        <select id="mode" aria-label="Which cards to practise">
+          <option value="due">Due today</option>
+          <option value="new">New only</option>
+          <option value="all">Everything</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <select id="kindSel" aria-label="Which kind of cards">
+          <option value="all">All cards</option>
+          <option value="char">Characters</option>
+          <option value="phrase">Phrases</option>
+        </select>
+      </div>
+      <button class="btn-quiet" id="shuffle" type="button">Shuffle</button>
+    </div>
+    <div class="progress" aria-hidden="true"><i id="bar-fill"></i></div>
+    <div class="meta"><span id="count"></span><span id="kind"></span></div>
+    <div id="cardArea"></div>
+  </section>
+
+  <section id="view-chars" hidden>
+    <div class="chips" role="group" aria-label="Show">
+      <button class="chipbtn" type="button" data-act="lib" data-kind="all" aria-pressed="true">All</button>
+      <button class="chipbtn" type="button" data-act="lib" data-kind="char" aria-pressed="false">Characters</button>
+      <button class="chipbtn" type="button" data-act="lib" data-kind="phrase" aria-pressed="false">Phrases</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Search characters, phrases or meanings" aria-label="Search the library">
+    <div class="list" id="charList"></div>
+  </section>
+
+  <section id="view-add" hidden>
+    <div class="add">
+      <h2>Add new cards</h2>
+      <p>Ask Claude in chat for new cards, copy the JSON it gives you, and paste it below. Characters, words and phrases can be pasted together. A card you add again replaces the old one and keeps its progress.</p>
+      <label class="label" for="promptBox">Prompt for characters and words</label>
+      <textarea id="promptBox" readonly rows="8"></textarea>
+      <div class="actions"><button class="btn-quiet" type="button" data-copy="promptBox">Copy prompt</button></div>
+      <label class="label" for="promptBox2">Prompt for phrases</label>
+      <textarea id="promptBox2" readonly rows="8"></textarea>
+      <div class="actions"><button class="btn-quiet" type="button" data-copy="promptBox2">Copy prompt</button></div>
+      <label class="label" for="importBox">Paste cards here</label>
+      <textarea id="importBox" placeholder="Paste the JSON array here. Characters, words and phrases can be mixed." spellcheck="false"></textarea>
+      <div class="actions">
+        <button class="btn" id="doImport" type="button">Add cards</button>
+        <label class="file-label"><input type="file" id="fileIn" accept=".json,application/json,text/plain"><span class="btn-quiet" style="display:inline-block">Choose a .json file</span></label>
+      </div>
+      <div class="msg" id="importMsg" role="status"></div>
+      <h2>Backup</h2>
+      <p>Your cards and progress live only on this phone. Save a backup file now and then, and restore it if you reinstall the app or move to a new phone. Restoring merges with what is already here and keeps the most recent review of each card.</p>
+      <div class="actions">
+        <button class="btn" id="doBackup" type="button">Save backup file</button>
+        <label class="file-label"><input type="file" id="restoreIn" accept=".json,application/json,text/plain"><span class="btn-quiet" style="display:inline-block">Restore from backup</span></label>
+      </div>
+      <div class="msg" id="backupMsg" role="status"></div>
+    </div>
+  </section>
+</div>
+
+<div class="bar" id="barWrap" hidden><div class="bar-in" id="barIn"></div></div>
+
+<script type="application/json" id="seed">
+[
+{"char":"体","pinyin":"tǐ","meaning":"body; whole","note":"Not used alone, appears inside words","components":[{"char":"亻","pinyin":"rén","meaning":"person"},{"char":"本","pinyin":"běn","meaning":"root, basis"}],"word":{"hanzi":"身体","pinyin":"shēntǐ","meaning":"body, health"},"sentence":{"hanzi":"你的身体好吗？","pinyin":"Nǐ de shēntǐ hǎo ma?","english":"How is your health?"},"story":"Simplified from 體. A person (亻) beside 本, the \"root\". The body is the root a person grows from."},
+{"char":"好","pinyin":"hǎo","meaning":"good; well","note":"Can stand alone as a word","components":[{"char":"女","pinyin":"nǚ","meaning":"woman"},{"char":"子","pinyin":"zǐ","meaning":"child"}],"word":{"hanzi":"你好","pinyin":"nǐ hǎo","meaning":"hello"},"sentence":{"hanzi":"你好，我很好。","pinyin":"Nǐ hǎo, wǒ hěn hǎo.","english":"Hello, I am fine."},"story":"A woman (女) with her child (子). Mother and child together is the classic picture of something good."},
+{"char":"水","pinyin":"shuǐ","meaning":"water","note":"Can stand alone as a word","components":[],"word":{"hanzi":"喝水","pinyin":"hē shuǐ","meaning":"drink water"},"sentence":{"hanzi":"我想喝水。","pinyin":"Wǒ xiǎng hē shuǐ.","english":"I would like some water."},"story":"A picture of a flowing stream: the middle stroke is the main current, the strokes either side are splashes and ripples."},
+{"char":"火","pinyin":"huǒ","meaning":"fire","note":"Can stand alone as a word","components":[],"word":{"hanzi":"火车","pinyin":"huǒchē","meaning":"train"},"sentence":{"hanzi":"火车很快。","pinyin":"Huǒchē hěn kuài.","english":"The train is fast."},"story":"A picture of a flame: the tall middle stroke is the fire, the small strokes either side are flying sparks."},
+{"char":"明","pinyin":"míng","meaning":"bright; clear","note":"Mostly appears inside words","components":[{"char":"日","pinyin":"rì","meaning":"sun"},{"char":"月","pinyin":"yuè","meaning":"moon"}],"word":{"hanzi":"明天","pinyin":"míngtiān","meaning":"tomorrow"},"sentence":{"hanzi":"明天见！","pinyin":"Míngtiān jiàn!","english":"See you tomorrow!"},"story":"The sun (日) and the moon (月) side by side. The two brightest lights in the sky make something bright and clear."},
+{"char":"休","pinyin":"xiū","meaning":"to rest","note":"Mostly appears inside words","components":[{"char":"亻","pinyin":"rén","meaning":"person"},{"char":"木","pinyin":"mù","meaning":"tree"}],"word":{"hanzi":"休息","pinyin":"xiūxi","meaning":"rest, take a break"},"sentence":{"hanzi":"我们休息一下。","pinyin":"Wǒmen xiūxi yíxià.","english":"Let's take a short break."},"story":"A person (亻) leaning against a tree (木). Resting in the shade is what \"to rest\" looks like."},
+{"char":"林","pinyin":"lín","meaning":"woods","note":"Mostly appears inside words","components":[{"char":"木","pinyin":"mù","meaning":"tree"},{"char":"木","pinyin":"mù","meaning":"tree"}],"word":{"hanzi":"森林","pinyin":"sēnlín","meaning":"forest"},"sentence":{"hanzi":"森林里有很多树。","pinyin":"Sēnlín lǐ yǒu hěn duō shù.","english":"There are many trees in the forest."},"story":"Two trees (木木) standing together make woods. Add a third tree and you get 森, a deep forest."},
+{"char":"想","pinyin":"xiǎng","meaning":"to think; to want; to miss","note":"Can stand alone as a word","components":[{"char":"相","pinyin":"xiāng","meaning":"each other"},{"char":"心","pinyin":"xīn","meaning":"heart"}],"word":{"hanzi":"想念","pinyin":"xiǎngniàn","meaning":"to miss someone"},"sentence":{"hanzi":"我想你。","pinyin":"Wǒ xiǎng nǐ.","english":"I miss you."},"story":"A heart (心) under 相. 相 means \"to look at\" and also hints at the sound xiāng. Thinking, wanting and missing happen in the heart while you picture someone."},
+{"char":"茶","pinyin":"chá","meaning":"tea","note":"Can stand alone as a word","components":[{"char":"艹","pinyin":"cǎo","meaning":"grass"},{"char":"人","pinyin":"rén","meaning":"person"},{"char":"木","pinyin":"mù","meaning":"tree"}],"word":{"hanzi":"喝茶","pinyin":"hē chá","meaning":"drink tea"},"sentence":{"hanzi":"秋天我喜欢喝热茶。","pinyin":"Qiūtiān wǒ xǐhuan hē rè chá.","english":"In autumn I like to drink hot tea."},"story":"A memory aid: grass (艹) on top, a person (人) in the middle, a tree (木) below. Picture someone relaxing among the plants with a cup of tea."},
+{"char":"秋","pinyin":"qiū","meaning":"autumn","note":"Mostly appears inside words","components":[{"char":"禾","pinyin":"hé","meaning":"grain"},{"char":"火","pinyin":"huǒ","meaning":"fire"}],"word":{"hanzi":"秋天","pinyin":"qiūtiān","meaning":"autumn"},"sentence":{"hanzi":"秋天的叶子是红色的。","pinyin":"Qiūtiān de yèzi shì hóngsè de.","english":"The leaves are red in autumn."},"story":"Grain (禾) and fire (火). Autumn is when the crops ripen to fiery gold and the harvest comes in."},
+{"char":"家","pinyin":"jiā","meaning":"home; family","note":"Can stand alone as a word","components":[{"char":"宀","pinyin":"mián","meaning":"roof"},{"char":"豕","pinyin":"shǐ","meaning":"pig"}],"word":{"hanzi":"回家","pinyin":"huí jiā","meaning":"go home"},"sentence":{"hanzi":"我想回家。","pinyin":"Wǒ xiǎng huí jiā.","english":"I want to go home."},"story":"A roof (宀) over a pig (豕). Households once kept pigs under the same roof, so a roof with livestock became \"home\"."},
+{"char":"暖","pinyin":"nuǎn","meaning":"warm","note":"Mostly appears inside words","components":[{"char":"日","pinyin":"rì","meaning":"sun"},{"char":"爰","pinyin":"yuán","meaning":"sound part"}],"word":{"hanzi":"温暖","pinyin":"wēnnuǎn","meaning":"warm, cosy"},"sentence":{"hanzi":"这个房间很暖和。","pinyin":"Zhège fángjiān hěn nuǎnhuo.","english":"This room is nice and warm."},"story":"The sun (日) gives the warmth. 爰 on the right is mostly a sound clue, since it sounds a little like nuǎn."}
+]
+</script>
+
+<script type="application/json" id="seedPhrases">
+[
+{"type":"phrase","english":"Nice to meet you","chinese":"很高兴认识你。","pinyin":"Hěn gāoxìng rènshi nǐ.","breakdown":[{"hanzi":"很","pinyin":"hěn","meaning":"very"},{"hanzi":"高兴","pinyin":"gāoxìng","meaning":"happy, glad"},{"hanzi":"认识","pinyin":"rènshi","meaning":"to know, to meet"},{"hanzi":"你","pinyin":"nǐ","meaning":"you"}],"usage":"Polite, said when you meet someone for the first time.","dialogue":[{"speaker":"A","hanzi":"你好，我叫小林。","pinyin":"Nǐ hǎo, wǒ jiào Xiǎolín.","english":"Hello, my name is Xiaolin."},{"speaker":"B","hanzi":"很高兴认识你！","pinyin":"Hěn gāoxìng rènshi nǐ!","english":"Nice to meet you!"}]},
+{"type":"phrase","english":"I don't understand","chinese":"我听不懂。","pinyin":"Wǒ tīng bù dǒng.","breakdown":[{"hanzi":"我","pinyin":"wǒ","meaning":"I"},{"hanzi":"听","pinyin":"tīng","meaning":"to listen, to hear"},{"hanzi":"不","pinyin":"bù","meaning":"not"},{"hanzi":"懂","pinyin":"dǒng","meaning":"to understand"}],"usage":"Use it when you cannot follow something you hear. For something you read, say 我看不懂.","dialogue":[{"speaker":"A","hanzi":"明天下午三点见。","pinyin":"Míngtiān xiàwǔ sān diǎn jiàn.","english":"See you tomorrow at three in the afternoon."},{"speaker":"B","hanzi":"对不起，我听不懂。","pinyin":"Duìbuqǐ, wǒ tīng bù dǒng.","english":"Sorry, I don't understand."}]},
+{"type":"phrase","english":"How much is this?","chinese":"这个多少钱？","pinyin":"Zhège duōshao qián?","breakdown":[{"hanzi":"这个","pinyin":"zhège","meaning":"this"},{"hanzi":"多少","pinyin":"duōshao","meaning":"how much"},{"hanzi":"钱","pinyin":"qián","meaning":"money"}],"usage":"An everyday shopping question that works in shops and markets.","dialogue":[{"speaker":"A","hanzi":"这个多少钱？","pinyin":"Zhège duōshao qián?","english":"How much is this?"},{"speaker":"B","hanzi":"二十块。","pinyin":"Èrshí kuài.","english":"Twenty yuan."}]},
+{"type":"phrase","english":"Could you say that again?","chinese":"请再说一遍。","pinyin":"Qǐng zài shuō yí biàn.","breakdown":[{"hanzi":"请","pinyin":"qǐng","meaning":"please"},{"hanzi":"再","pinyin":"zài","meaning":"again"},{"hanzi":"说","pinyin":"shuō","meaning":"to say"},{"hanzi":"一遍","pinyin":"yí biàn","meaning":"one time through"}],"usage":"A polite request. 请 makes it courteous enough for strangers and teachers.","dialogue":[{"speaker":"A","hanzi":"洗手间在二楼。","pinyin":"Xǐshǒujiān zài èr lóu.","english":"The restroom is on the second floor."},{"speaker":"B","hanzi":"请再说一遍。","pinyin":"Qǐng zài shuō yí biàn.","english":"Could you say that again?"}]},
+{"type":"phrase","english":"Excuse me, sorry to bother you","chinese":"不好意思。","pinyin":"Bù hǎoyìsi.","breakdown":[{"hanzi":"不","pinyin":"bù","meaning":"not"},{"hanzi":"好意思","pinyin":"hǎoyìsi","meaning":"to feel at ease about it"}],"usage":"A light apology, or a way to get someone's attention, for example when you squeeze past them.","dialogue":[{"speaker":"A","hanzi":"不好意思，请问洗手间在哪儿？","pinyin":"Bù hǎoyìsi, qǐngwèn xǐshǒujiān zài nǎr?","english":"Excuse me, where is the restroom?"},{"speaker":"B","hanzi":"在那边。","pinyin":"Zài nàbiān.","english":"Over there."}]},
+{"type":"phrase","english":"I would like a cup of tea","chinese":"我想要一杯茶。","pinyin":"Wǒ xiǎng yào yì bēi chá.","breakdown":[{"hanzi":"我","pinyin":"wǒ","meaning":"I"},{"hanzi":"想要","pinyin":"xiǎngyào","meaning":"would like"},{"hanzi":"一杯","pinyin":"yì bēi","meaning":"one cup"},{"hanzi":"茶","pinyin":"chá","meaning":"tea"}],"usage":"A polite way to order a drink.","dialogue":[{"speaker":"A","hanzi":"你想喝什么？","pinyin":"Nǐ xiǎng hē shénme?","english":"What would you like to drink?"},{"speaker":"B","hanzi":"我想要一杯热茶。","pinyin":"Wǒ xiǎng yào yì bēi rè chá.","english":"I would like a cup of hot tea."}]}
+]
+</script>
+
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- dates ---------- */
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmtDate = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const today = () => fmtDate(new Date());
+  const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return fmtDate(new Date(y, m - 1, d + n)); };
+  const daysBetween = (a, b) => { const p = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); };
+  const dayLabel = (n) => (n <= 0 ? "ask again" : n === 1 ? "tomorrow" : "in " + n + " days");
+
+  /* ---------- cards ---------- */
+  const cardId = (ch) => "c" + Array.from(ch).map((c) => c.codePointAt(0).toString(16)).join("-");
+  const text = (v) => (Array.isArray(v) ? v.map(text).filter(Boolean).join(" ") : typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
+  const pick = (o, keys) => { for (const k of keys) { const v = text(o && o[k]); if (v) return v; } return ""; };
+  /* Returns {card} or {label, error}. The front can be one character or a whole word. */
+  function parseCard(raw) {
+    if (!raw || typeof raw !== "object") return { error: "not a card" };
+    const char = pick(raw, ["char", "hanzi", "character", "characters", "word", "text", "simplified"]).replace(/\s+/g, "");
+    if (!char) return { error: "missing char" };
+    const pinyin = pick(raw, ["pinyin", "pronunciation", "reading"]);
+    const meaning = pick(raw, ["meaning", "english", "translation", "definition"]);
+    if (Array.from(char).length > 8) return { label: char, error: "front is longer than 8 characters" };
+    if (!pinyin) return { label: char, error: "missing pinyin" };
+    if (!meaning) return { label: char, error: "missing meaning" };
+    const list = raw.components || raw.characters || raw.parts;
+    const comps = Array.isArray(list) ? list.map((c) => c && typeof c === "object"
+      ? { char: pick(c, ["char", "hanzi", "character", "text"]), pinyin: pick(c, ["pinyin", "pronunciation"]), meaning: pick(c, ["meaning", "english", "translation"]) }
+      : typeof c === "string" ? { char: c.trim(), pinyin: "", meaning: "" } : null).filter((c) => c && c.char) : [];
+    const wo = raw.word && typeof raw.word === "object" ? raw.word : null;
+    const w = wo && pick(wo, ["hanzi", "char", "word"]) ? { hanzi: pick(wo, ["hanzi", "char", "word"]), pinyin: pick(wo, ["pinyin"]), meaning: pick(wo, ["meaning", "english"]) } : null;
+    const so = raw.sentence && typeof raw.sentence === "object" ? raw.sentence : null;
+    const se = so && pick(so, ["hanzi", "chinese", "text"]) ? { hanzi: pick(so, ["hanzi", "chinese", "text"]), pinyin: pick(so, ["pinyin"]), english: pick(so, ["english", "translation", "meaning"]) } : null;
+    return { card: { type: "char", id: cardId(char), char, pinyin, meaning, note: pick(raw, ["note"]), components: comps, word: w, sentence: se, story: pick(raw, ["story", "explanation"]) } };
+  }
+  const phraseId = (zh) => "p" + Array.from(zh).map((c) => c.codePointAt(0).toString(16)).join("-");
+  /* Phrase cards: English on the front, Chinese on the back. Returns {card} or {label, error}. */
+  function parsePhrase(raw) {
+    const english = pick(raw, ["english", "front", "prompt"]);
+    if (!english) return { error: "missing english" };
+    const chinese = pick(raw, ["chinese", "hanzi", "zh", "back"]).replace(/\s+/g, "");
+    const pinyin = pick(raw, ["pinyin", "pronunciation", "reading"]);
+    if (!chinese) return { label: english, error: "missing chinese" };
+    if (!pinyin) return { label: english, error: "missing pinyin" };
+    const list = raw.breakdown || raw.words || raw.parts || raw.components;
+    const breakdown = Array.isArray(list) ? list.map((w) => w && typeof w === "object"
+      ? { hanzi: pick(w, ["hanzi", "char", "chinese", "word"]), pinyin: pick(w, ["pinyin", "pronunciation"]), meaning: pick(w, ["meaning", "english", "translation"]) }
+      : typeof w === "string" ? { hanzi: w.trim(), pinyin: "", meaning: "" } : null).filter((w) => w && w.hanzi) : [];
+    const dl = raw.dialogue || raw.dialog || raw.example;
+    const dialogue = Array.isArray(dl) ? dl.map((l) => l && typeof l === "object"
+      ? { speaker: pick(l, ["speaker", "who"]), hanzi: pick(l, ["hanzi", "chinese", "text"]), pinyin: pick(l, ["pinyin"]), english: pick(l, ["english", "translation"]) }
+      : null).filter((l) => l && l.hanzi) : [];
+    return { card: { type: "phrase", id: phraseId(chinese), english, chinese, pinyin, breakdown, usage: pick(raw, ["usage", "note", "when"]), dialogue } };
+  }
+  const isPhraseRaw = (raw) => raw && typeof raw === "object" && (raw.type === "phrase" || (text(raw.english) && text(raw.chinese) && !text(raw.char)));
+  const parseAny = (raw) => (isPhraseRaw(raw) ? parsePhrase(raw) : parseCard(raw));
+  const normalize = (raw) => parseAny(raw).card || null;
+
+  const seedCards = JSON.parse($("#seed").textContent).concat(JSON.parse($("#seedPhrases").textContent)).map(normalize).filter(Boolean);
+  let localCards = ls.get("hh.cards", {});
+  let localPhrases = ls.get("hh.phrases", {});
+  let dbCards = {};
+  let dbPhrases = {};
+  let cards = new Map();
+  let localProgress = ls.get("hh.progress", {});
+  let dbProgress = {};
+  let progress = {};
+  const sync = { mode: "local", db: null, uid: null };
+
+  function rebuildCards() {
+    cards = new Map();
+    seedCards.forEach((c) => cards.set(c.id, c));
+    /* Cards shipped with the app (cards.json) first, then cards added on this phone, which win on the same id. */
+    [dbCards, dbPhrases].forEach((o) => Object.values(o).sort((a, b) => (a.added || 0) - (b.added || 0)).map((r) => normalize(r)).filter(Boolean).forEach((c) => cards.set(c.id, c)));
+    [localCards, localPhrases].forEach((o) => Object.values(o).map(normalize).filter(Boolean).forEach((c) => cards.set(c.id, c)));
+  }
+  function rebuildProgress() { progress = Object.assign({}, localProgress, dbProgress); }
+
+  /* ---------- scheduling ---------- */
+  function schedule(p, grade) {
+    const base = p || { reps: 0, interval: 0, ease: 2.3 };
+    let { reps, interval, ease } = base;
+    if (grade === "again") return { reps: 0, interval: 0, ease: Math.max(1.3, ease - 0.2), due: today(), seen: today() };
+    if (grade === "hard") {
+      interval = Math.max(1, Math.round(Math.max(interval, 1) * 1.2));
+      return { reps, interval, ease: Math.max(1.3, ease - 0.15), due: addDays(today(), interval), seen: today() };
+    }
+    interval = reps === 0 ? 2 : reps === 1 ? 4 : Math.round(Math.max(interval, 1) * ease);
+    interval = Math.min(interval, 365);
+    return { reps: reps + 1, interval, ease: ease + 0.05, due: addDays(today(), interval), seen: today() };
+  }
+  /* At most `newPerDay` brand-new cards are introduced each day; reviews are never capped. */
+  let settings = Object.assign({ newPerDay: 10 }, ls.get("hh.settings", {}));
+  let settingsChain = Promise.resolve();
+  const introducedToday = () => Object.values(progress).filter((p) => p && p.first === today()).length;
+  /* Alternate characters and phrases so a session mixes both types. */
+  function weave(ids) {
+    const a = ids.filter((id) => cards.get(id).type !== "phrase"), b = ids.filter((id) => cards.get(id).type === "phrase"), out = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) { if (i < a.length) out.push(a[i]); if (i < b.length) out.push(b[i]); }
+    return out;
+  }
+  const ofKind = (k, c) => !k || k === "all" || (k === "phrase") === (c.type === "phrase");
+  function dueIds(k) {
+    const reviews = [], fresh = [];
+    cards.forEach((c, id) => { if (!ofKind(k, c)) return; const p = progress[id]; if (!p) fresh.push(id); else if (p.due <= today()) reviews.push(id); });
+    const room = Math.max(0, settings.newPerDay - introducedToday());
+    const mixed = weave(fresh);
+    return { reviews: weave(reviews), fresh: mixed.slice(0, room), waiting: Math.max(0, mixed.length - room) };
+  }
+  function setCap(n) {
+    settings.newPerDay = Math.min(30, Math.max(1, n));
+    ls.set("hh.settings", settings);
+    if (sync.mode === "cloud") {
+      const copy = { newPerDay: settings.newPerDay };
+      const ref = sync.db.collection("data/users/" + sync.uid).doc("_settings");
+      settingsChain = settingsChain.then(() => ref.set(copy)).catch(() => {});
+    }
+    if (!started && !revealed) buildQueue();
+    renderStats(); renderCards();
+  }
+  const statusOf = (id) => { const p = progress[id]; return !p ? "new" : p.interval > 21 ? "learned" : "learning"; };
+
+  /* ---------- saving progress ---------- */
+  const writeChain = {};
+  function saveProgress(id, st) {
+    localProgress[id] = st;
+    ls.set("hh.progress", localProgress);
+    if (sync.mode === "cloud") {
+      dbProgress[id] = st;
+      const ref = sync.db.collection("data/users/" + sync.uid).doc(id);
+      writeChain[id] = (writeChain[id] || Promise.resolve()).then(() => ref.set(st)).catch(() => {});
+    }
+    rebuildProgress();
+  }
+
+  /* ---------- session state ---------- */
+  let started = false, tab = "cards", mode = "due", queue = [], done = 0, total = 0, revealed = false, showComp = false, openRow = null, shuffled = false, kind = "all", libKind = "all";
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function buildQueue() {
+    const d = dueIds(kind);
+    let ids = mode === "due" ? d.reviews.concat(d.fresh) : mode === "new" ? d.fresh : weave(Array.from(cards.keys()).filter((id) => ofKind(kind, cards.get(id))));
+    if (shuffled) shuffle(ids);
+    queue = ids; done = 0; started = false; total = ids.length; revealed = false; showComp = false;
+  }
+
+  /* ---------- rendering ---------- */
+  const speakIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  const speakBtn = (text) => '<button class="speak" type="button" data-act="speak" data-say="' + esc(text) + '" aria-label="Play audio">' + speakIcon + "</button>";
+
+  const isWord = (c) => Array.from(c.char).length > 1;
+  const cellHTML = (ch) => '<span class="cell"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></svg><span class="hz" lang="zh-Hans">' + esc(ch) + "</span></span>";
+  function glyph(c) {
+    const chars = Array.from(c.char);
+    return '<button class="glyph" type="button" data-act="comp" aria-expanded="' + showComp + '" aria-label="' + esc(c.char) + ', tap to ' + (showComp ? "hide" : "show") + (isWord(c) ? " its characters" : " its components") + '">' +
+      '<span class="grid-row" style="--n:' + chars.length + '">' + chars.map(cellHTML).join("") + "</span></button>";
+  }
+  function compsHTML(c) {
+    const parts = c.components.length ? c.components : isWord(c) ? Array.from(c.char).map((ch) => ({ char: ch, pinyin: "", meaning: "" })) : [];
+    const inner = parts.length
+      ? parts.map((p) => '<div class="comp"><span class="hz-s" lang="zh-Hans">' + esc(p.char) + "</span>" + (p.pinyin ? '<span class="py">' + esc(p.pinyin) + "</span>" : "") + (p.meaning ? '<span class="en">' + esc(p.meaning) + "</span>" : "") + "</div>").join('<span class="plus" aria-hidden="true">+</span>')
+      : '<p class="comp-none">A single shape with no smaller parts.</p>';
+    return '<div class="comps"><p class="label">' + (isWord(c) ? "Characters" : "Components") + '</p><div class="comp-row">' + inner + "</div></div>";
+  }
+  function backHTML(c) {
+    let h = '<div class="back"><div class="sound">' + speakBtn(c.char) + '<span class="pinyin">' + esc(c.pinyin) + "</span></div>";
+    h += '<h2 class="meaning">' + esc(c.meaning) + "</h2>";
+    if (c.note) h += '<p class="pill">' + esc(c.note) + "</p>";
+    if (c.word) h += '<div><p class="label">' + (isWord(c) ? "Related word" : "Common word") + '</p><p class="word"><span class="hz-s" lang="zh-Hans">' + esc(c.word.hanzi) + "</span> <i>" + esc(c.word.pinyin) + "</i> – " + esc(c.word.meaning) + "</p></div>";
+    if (c.sentence) {
+      const zh = c.sentence.hanzi.split(c.char).map(esc).join('<span class="hl">' + esc(c.char) + "</span>");
+      h += '<div class="sentence"><p class="label">In a sentence</p><div class="line">' + speakBtn(c.sentence.hanzi) + '<span class="zh" lang="zh-Hans">' + zh + "</span></div>" +
+        '<p class="py2">' + esc(c.sentence.pinyin) + '</p><p class="en2">' + esc(c.sentence.english) + "</p></div>";
+    }
+    if (c.story) h += '<div class="story"><p class="label">' + (isWord(c) ? "How the characters fit together" : "Why it looks this way") + '</p><p>' + esc(c.story) + "</p></div>";
+    return h + "</div>";
+  }
+
+  const phraseFront = (c) => '<div class="phrase-front"><p class="label">Say it in Chinese</p><p class="phrase-en">' + esc(c.english) + '</p><p class="hint">Say it out loud, then check your answer.</p></div>';
+  function phraseBack(c) {
+    let h = '<div class="back"><p class="zh-big" lang="zh-Hans">' + esc(c.chinese) + '</p><div class="sound">' + speakBtn(c.chinese) + '<span class="pinyin">' + esc(c.pinyin) + "</span></div>";
+    if (c.breakdown.length) {
+      h += '<div class="comps"><p class="label">Word by word</p><div class="comp-row">' + c.breakdown.map((p) =>
+        '<div class="comp"><span class="hz-s" lang="zh-Hans">' + esc(p.hanzi) + "</span>" + (p.pinyin ? '<span class="py">' + esc(p.pinyin) + "</span>" : "") + (p.meaning ? '<span class="en">' + esc(p.meaning) + "</span>" : "") + "</div>").join("") + "</div></div>";
+    }
+    if (c.usage) h += '<div><p class="label">When to use it</p><p class="usage">' + esc(c.usage) + "</p></div>";
+    if (c.dialogue.length) {
+      h += '<div class="sentence"><p class="label">Example</p><div class="dlg">' + c.dialogue.map((l) =>
+        '<div class="dlg-line">' + speakBtn(l.hanzi) + "<div>" + (l.speaker ? '<span class="who">' + esc(l.speaker) + "</span>" : "") + '<span class="zh" lang="zh-Hans" style="display:block">' + esc(l.hanzi) + "</span>" +
+        (l.pinyin ? '<p class="py2">' + esc(l.pinyin) + "</p>" : "") + (l.english ? '<p class="en2">' + esc(l.english) + "</p>" : "") + "</div></div>").join("") + "</div></div>";
+    }
+    return h + "</div>";
+  }
+  const anyBack = (c) => (c.type === "phrase" ? phraseBack(c) : backHTML(c));
+
+  function renderStats() {
+    let due = 0, learned = 0;
+    const d = dueIds();
+    due = d.reviews.length + d.fresh.length;
+    cards.forEach((c, id) => { if (statusOf(id) === "learned") learned++; });
+    $("#capVal").textContent = settings.newPerDay;
+    $("#newInfo").textContent = Math.min(introducedToday(), settings.newPerDay) + " of " + settings.newPerDay + " new met today" + (d.waiting ? " · " + d.waiting + " waiting" : "");
+    $("#sTotal").textContent = cards.size; $("#sDue").textContent = due; $("#sLearned").textContent = learned;
+  }
+  function renderSync() {
+    $("#sync").textContent = sync.mode === "cloud" ? "Progress is saved to your account." : sync.mode === "local" ? "Saved on this phone. Save a backup in the Add tab now and then." : "";
+  }
+
+  function nextDueText() {
+    const t = today(); let min = null, n = 0;
+    Object.keys(progress).forEach((id) => {
+      if (!cards.has(id)) return;
+      const d = progress[id].due;
+      if (d <= t) return;
+      if (min === null || d < min) { min = d; n = 1; } else if (d === min) n++;
+    });
+    const wait = dueIds().waiting;
+    const extra = wait ? " " + wait + " new " + (wait === 1 ? "card is" : "cards are") + " waiting for tomorrow." : "";
+    if (!min) return wait ? extra.trim() : "Add more cards in the Add tab whenever you like.";
+    const days = daysBetween(t, min);
+    return n + (n === 1 ? " card comes" : " cards come") + " back " + (days === 1 ? "tomorrow" : "in " + days + " days") + "." + extra;
+  }
+
+  const STAR = "M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z";
+  const QUILLS = (() => {
+    const cx = 100, cy = 140, N = 18;
+    let d = "";
+    for (let i = 0; i <= N; i++) {
+      const a = Math.PI + (i * Math.PI) / N, r = i % 2 ? 66 : 82;
+      d += (i ? "L" : "M") + (cx + r * Math.cos(a)).toFixed(1) + " " + (cy + r * 0.95 * Math.sin(a)).toFixed(1);
+    }
+    return d + "L178 162 Q100 186 22 162Z";
+  })();
+  const HEDGEHOG = `<svg class="hedgehog" viewBox="0 0 200 200" role="img" aria-label="A little hedgehog in a toadstool hat, cheering and holding a glowing lantern" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path class="tw" transform="translate(24 40)" d="${STAR}" fill="var(--mustard)"/>
+    <path class="tw" style="--d:1s" transform="translate(178 46)" d="${STAR}" fill="var(--mustard)"/>
+    <path class="tw" style="--d:1.8s" transform="translate(152 14) scale(.7)" d="${STAR}" fill="var(--mustard)"/>
+    <g stroke="#2e1a12" stroke-width="2.5">
+      <path d="${QUILLS}" fill="#6b2f20"/>
+      <g stroke="#9a4d36" stroke-width="2.5" fill="none">
+        <path d="M44 118 Q50 100 66 92"/><path d="M70 84 Q84 70 100 68"/><path d="M118 68 Q134 72 144 84"/><path d="M146 96 Q156 106 158 122"/><path d="M92 94 Q100 88 108 94"/>
+      </g>
+      <ellipse cx="80" cy="181" rx="12" ry="6" fill="#c8976a"/><ellipse cx="120" cy="181" rx="12" ry="6" fill="#c8976a"/>
+      <path d="M138 160 Q164 152 160 124" stroke-width="14"/><path d="M138 160 Q164 152 160 124" stroke="#c8976a" stroke-width="9"/>
+      <path d="M62 160 Q40 164 32 146" stroke-width="14"/><path d="M62 160 Q40 164 32 146" stroke="#c8976a" stroke-width="9"/>
+      <circle cx="160" cy="121" r="7" fill="#c8976a"/><circle cx="32" cy="144" r="7" fill="#c8976a"/>
+      <circle class="glow" cx="32" cy="168" r="24" fill="var(--mustard)" stroke="none"/>
+      <path d="M32 150 V156" stroke-width="2.5"/>
+      <rect x="23" y="156" width="18" height="24" rx="6" fill="var(--mustard)"/>
+      <ellipse cx="32" cy="169" rx="3.5" ry="6" fill="#fff0d9" stroke="none"/>
+      <circle cx="60" cy="112" r="11" fill="#c8976a"/><circle cx="60" cy="112" r="5" fill="#8a5538" stroke="none"/>
+      <circle cx="140" cy="112" r="11" fill="#c8976a"/><circle cx="140" cy="112" r="5" fill="#8a5538" stroke="none"/>
+      <ellipse cx="100" cy="142" rx="46" ry="40" fill="#c8976a"/>
+      <ellipse cx="100" cy="152" rx="22" ry="15" fill="#e2bd92" stroke="none"/>
+      <circle cx="73" cy="148" r="6" fill="#b5574a" opacity=".4" stroke="none"/><circle cx="127" cy="148" r="6" fill="#b5574a" opacity=".4" stroke="none"/>
+      <ellipse cx="84" cy="133" rx="4.8" ry="5.8" fill="#120b08" stroke="none"/><circle cx="85.8" cy="130.8" r="1.7" fill="#fff" stroke="none"/>
+      <ellipse cx="116" cy="133" rx="4.8" ry="5.8" fill="#120b08" stroke="none"/><circle cx="117.8" cy="130.8" r="1.7" fill="#fff" stroke="none"/>
+      <ellipse cx="100" cy="148" rx="6" ry="4.5" fill="#120b08" stroke="none"/>
+      <path d="M92 155 Q100 163 108 155" stroke-width="2.2"/>
+      <path d="M68 102 Q100 50 132 102 Q100 110 68 102Z" fill="var(--berry)"/>
+      <circle cx="90" cy="84" r="5" fill="#fff0d9" stroke="none"/><circle cx="111" cy="77" r="4" fill="#fff0d9" stroke="none"/>
+      <circle cx="105" cy="95" r="3.5" fill="#fff0d9" stroke="none"/><circle cx="79" cy="95" r="3" fill="#fff0d9" stroke="none"/>
+    </g></svg>`;
+
+  function celebrateHTML() {
+    const cls = ["c1", "c2", "c3", "c4"];
+    let leaves = "";
+    for (let i = 0; i < 14; i++) {
+      leaves += '<span class="leaf ' + cls[i % 4] + '" style="--x:' + (4 + i * 7) + "%;--dx:" + (i % 2 ? 24 : -24) + "px;--dur:" + (2.6 + (i % 5) * 0.4).toFixed(1) + "s;--delay:" + ((i * 0.17) % 1.6).toFixed(2) + 's"></span>';
+    }
+    const again = done === 0;
+    return '<div class="panel"><div class="party">' + leaves + HEDGEHOG +
+      "<h2>" + (again ? "Today's tale is told" : "Hooray, all done!") + "</h2>" +
+      "<p>" + esc((again ? "You already finished today's cards. The little hedgehog is keeping the lantern lit." : "The little hedgehog lit its lantern for you. Today's cards are finished.") + " " + nextDueText()) + "</p>" +
+      (mode !== "all" ? '<button class="btn-quiet" type="button" data-act="practiseAll">Practise everything anyway</button>' : "") + "</div></div>";
+  }
+
+  function renderCards() {
+    const area = $("#cardArea"), barWrap = $("#barWrap"), barIn = $("#barIn");
+    $("#bar-fill").style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
+    const cur = queue.length ? cards.get(queue[0]) : null;
+    if (!cur) {
+      $("#count").textContent = total ? total + " / " + total : "";
+      $("#kind").textContent = "";
+      const reviewedToday = Array.from(cards.keys()).some((id) => progress[id] && progress[id].seen === today());
+      if ((total && done >= total) || (!total && mode === "due" && cards.size && reviewedToday)) {
+        area.innerHTML = celebrateHTML();
+        barWrap.hidden = true;
+        return;
+      }
+      const empty = !cards.size;
+      area.innerHTML = '<div class="panel"><div class="done"><svg viewBox="0 0 72 72" fill="none" aria-hidden="true"><path d="M36 8c16 8 24 22 20 38-4 12-14 18-20 18S20 58 16 46C12 30 20 16 36 8z" fill="var(--accent)" opacity=".9"/><path d="M36 20v44M36 34l-9-7M36 44l10-8M36 54l-8-6" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round"/></svg>' +
+        "<h2>" + (empty ? "No cards yet" : total ? "All done for now" : mode === "new" ? "No new cards" : "Nothing due today") + "</h2><p>" + esc(empty ? "Open the Add tab to paste your first cards." : nextDueText()) + "</p>" +
+        (cards.size && mode !== "all" ? '<button class="btn-quiet" type="button" data-act="practiseAll">Practise everything anyway</button>' : "") + "</div></div>";
+      barWrap.hidden = true;
+      return;
+    }
+    const p = progress[cur.id];
+    $("#count").textContent = Math.min(done + 1, total) + " / " + total;
+    const ph = cur.type === "phrase";
+    $("#kind").textContent = (ph ? "Phrase · " : "") + (!p ? "New" : p.due <= today() ? "Review" : "Extra practice");
+    area.innerHTML = '<div class="panel">' + (ph ? phraseFront(cur) : glyph(cur) +
+      '<p class="hint">Tap the ' + (isWord(cur) ? "word" : "character") + " to " + (showComp ? "hide" : "see") + (isWord(cur) ? " its characters" : " its components") + "</p>") +
+      (!ph && showComp ? compsHTML(cur) : "") + (revealed ? anyBack(cur) : "") + "</div>";
+    barWrap.hidden = tab !== "cards";
+    if (!revealed) {
+      barIn.innerHTML = '<button class="primary" type="button" data-act="show">Show answer</button>';
+    } else {
+      barIn.innerHTML = ["again", "hard", "good"].map((g) => {
+        const label = g === "again" ? "Didn't know" : g === "hard" ? "Hard" : "Knew it";
+        return '<button class="grade g-' + g + '" type="button" data-act="grade" data-grade="' + g + '">' + label + "<small>" + dayLabel(g === "again" ? 0 : schedule(p, g).interval) + "</small></button>";
+      }).join("");
+    }
+  }
+
+  const searchText = (c) => (c.type === "phrase" ? c.english + " " + c.chinese + " " + c.pinyin : c.char + " " + c.pinyin + " " + c.meaning).toLowerCase();
+  function renderChars() {
+    document.querySelectorAll('[data-act="lib"]').forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.kind === libKind)));
+    const q = $("#search").value.trim().toLowerCase();
+    const list = Array.from(cards.values()).filter((c) => (libKind === "all" || (libKind === "phrase") === (c.type === "phrase")) && (!q || searchText(c).includes(q)));
+    if (!list.length) { $("#charList").innerHTML = '<p class="empty">No cards match.</p>'; return; }
+    $("#charList").innerHTML = list.map((c) => {
+      const st = statusOf(c.id), open = openRow === c.id, p = progress[c.id], ph = c.type === "phrase";
+      const chipText = st === "new" ? "New" : st === "learned" ? "Learned" : "Learning";
+      const head = ph
+        ? '<span class="ph-badge" lang="zh-Hans" aria-hidden="true">话</span><span class="txt"><span class="zhline" lang="zh-Hans">' + esc(c.chinese) + '</span><span class="en">' + esc(c.english) + "</span></span>"
+        : '<span class="hz-s" lang="zh-Hans" style="font-size:' + (isWord(c) ? ([0, 38, 30, 24][Array.from(c.char).length] || 20) : 38) + 'px">' + esc(c.char) + '</span><span class="txt"><span class="py">' + esc(c.pinyin) + '</span><span class="en">' + esc(c.meaning) + "</span></span>";
+      return '<div class="row"><button class="row-head" type="button" data-act="row" data-id="' + esc(c.id) + '" aria-expanded="' + open + '">' + head +
+        '<span class="chip ' + st + '">' + chipText + "</span></button>" +
+        (open ? anyBack(c) + (p ? '<p class="en" style="margin:0;padding:0 14px 14px;color:var(--ink-soft);font-size:13px">Next review ' + esc(p.due) + "</p>" : "") : "") + "</div>";
+    }).join("");
+  }
+
+  function renderAll() { renderStats(); renderSync(); renderCards(); renderChars(); }
+
+  /* ---------- tabs ---------- */
+  function setTab(t) {
+    tab = t;
+    ["cards", "chars", "add"].forEach((k) => {
+      $("#view-" + k).hidden = k !== t;
+      $("#tab-" + k).setAttribute("aria-selected", String(k === t));
+    });
+    if (t === "cards") renderCards(); else $("#barWrap").hidden = true;
+    if (t === "chars") renderChars();
+  }
+
+  /* ---------- audio ---------- */
+  function speak(text) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      s.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = "zh-CN"; u.rate = 0.85;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  /* ---------- actions ---------- */
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-act],[data-tab]"); if (!t) return;
+    if (t.dataset.tab) { setTab(t.dataset.tab); return; }
+    const act = t.dataset.act;
+    if (act === "speak") speak(t.dataset.say);
+    else if (act === "comp") { showComp = !showComp; renderCards(); }
+    else if (act === "show") { revealed = true; renderCards(); }
+    else if (act === "grade") {
+      const id = queue[0], g = t.dataset.grade; started = true;
+      const st = schedule(progress[id], g);
+      st.first = progress[id] ? progress[id].first || "" : today();
+      saveProgress(id, st);
+      if (g === "again") queue.push(queue.shift()); else { queue.shift(); done++; }
+      revealed = false; showComp = false;
+      renderStats(); renderCards(); window.scrollTo(0, 0);
+    }
+    else if (act === "practiseAll") { mode = "all"; $("#mode").value = "all"; buildQueue(); renderCards(); }
+    else if (act === "row") { openRow = openRow === t.dataset.id ? null : t.dataset.id; renderChars(); }
+    else if (act === "lib") { libKind = t.dataset.kind; renderChars(); }
+    else if (act === "capDown" || act === "capUp") setCap(settings.newPerDay + (act === "capUp" ? 1 : -1));
+  });
+  $("#mode").addEventListener("change", (e) => { mode = e.target.value; buildQueue(); renderCards(); });
+  $("#kindSel").addEventListener("change", (e) => { kind = e.target.value; buildQueue(); renderCards(); });
+  $("#shuffle").addEventListener("click", () => { shuffled = true; buildQueue(); renderCards(); });
+  $("#search").addEventListener("input", renderChars);
+
+  /* ---------- importing ---------- */
+  const PROMPT = "Make Chinese flashcards for these characters or words: [list them here].\n" +
+    "Reply with only a JSON array and nothing else. One object per character or word, in this shape:\n" +
+    '{"char":"体","pinyin":"tǐ","meaning":"body; whole","note":"Not used alone, appears inside words",' +
+    '"components":[{"char":"亻","pinyin":"rén","meaning":"person"},{"char":"本","pinyin":"běn","meaning":"root, basis"}],' +
+    '"word":{"hanzi":"身体","pinyin":"shēntǐ","meaning":"body, health"},' +
+    '"sentence":{"hanzi":"你的身体好吗？","pinyin":"Nǐ de shēntǐ hǎo ma?","english":"How is your health?"},' +
+    '"story":"Simplified from 體. A person (亻) beside 本, the root. The body is the root a person grows from."}\n' +
+    "Use simplified characters and pinyin with tone marks. Use an empty components list for single-shape characters. The sentence must contain the character. The story is one or two short sentences on why the parts are combined or what the character resembles. Say so when it is a memory aid rather than real history. " +
+    "For a word with two or more characters (for example 谢谢 or 大学), put the whole word in char, give the pinyin of the whole word, and list each of its characters under components with their own pinyin and meaning. The story then explains how the characters combine to give the word its meaning. Always use the field names shown.";
+  const PROMPT_PHRASE = "Make Chinese flashcards for these English phrases: [list them here].\n" +
+    "Reply with only a JSON array and nothing else. One object per phrase, in this shape:\n" +
+    '{"type":"phrase","english":"How much is this?","chinese":"这个多少钱？","pinyin":"Zhège duōshao qián?",' +
+    '"breakdown":[{"hanzi":"这个","pinyin":"zhège","meaning":"this"},{"hanzi":"多少","pinyin":"duōshao","meaning":"how much"},{"hanzi":"钱","pinyin":"qián","meaning":"money"}],' +
+    '"usage":"An everyday shopping question that works in shops and markets.",' +
+    '"dialogue":[{"speaker":"A","hanzi":"这个多少钱？","pinyin":"Zhège duōshao qián?","english":"How much is this?"},{"speaker":"B","hanzi":"二十块。","pinyin":"Èrshí kuài.","english":"Twenty yuan."}]}\n' +
+    "Use simplified characters and pinyin with tone marks. breakdown lists each word of the Chinese phrase in order with its pinyin and meaning. usage is one short sentence on when or how to say it, for example politeness or the situation. dialogue is a two-line exchange that uses the phrase. Always use the field names shown, including \"type\":\"phrase\".";
+  $("#promptBox").value = PROMPT;
+  $("#promptBox2").value = PROMPT_PHRASE;
+  document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+    const box = $("#" + btn.dataset.copy);
+    try { await navigator.clipboard.writeText(box.value); setMsg("Prompt copied.", "ok"); }
+    catch (e) { box.select(); setMsg("Select the text and copy it.", "err"); }
+  }));
+  function setMsg(t, cls) { const m = $("#importMsg"); m.textContent = t; m.className = "msg " + (cls || ""); }
+
+  async function importText(text) {
+    let data;
+    try { data = JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, "")); }
+    catch (e) { setMsg("That is not valid JSON. Copy the whole array Claude gave you, from [ to ].", "err"); return; }
+    if (data && !Array.isArray(data) && Array.isArray(data.cards)) data = data.cards;
+    if (!Array.isArray(data)) data = [data];
+    const good = [], problems = [];
+    data.forEach((raw, i) => { const r = parseAny(raw); if (r.card) good.push(r.card); else problems.push((r.label || "Item " + (i + 1)) + " (" + r.error + ")"); });
+    const why = problems.length ? " Skipped: " + problems.slice(0, 4).join(", ") + (problems.length > 4 ? " and " + (problems.length - 4) + " more" : "") + "." : "";
+    if (!good.length) { setMsg("No usable cards found." + why + " Each character needs char, pinyin and meaning. Each phrase needs english, chinese and pinyin.", "err"); return; }
+    let toLocal = 0;
+    for (let i = 0; i < good.length; i++) {
+      const c = good[i], ph = c.type === "phrase";
+      let saved = false;
+      if (sync.mode === "cloud") {
+        try { await sync.db.collection(ph ? "phrases" : "cards").doc(c.id).set(Object.assign({}, c, { added: Date.now() + i })); saved = true; } catch (e) {}
+      }
+      if (!saved) { (ph ? localPhrases : localCards)[c.id] = c; toLocal++; }
+    }
+    ls.set("hh.cards", localCards); ls.set("hh.phrases", localPhrases);
+    rebuildCards();
+    if (!started && !revealed) buildQueue();
+    $("#importBox").value = "";
+    const nPh = good.filter((c) => c.type === "phrase").length, nCh = good.length - nPh, parts = [];
+    if (nCh) parts.push(nCh + (nCh === 1 ? " character card" : " character cards"));
+    if (nPh) parts.push(nPh + (nPh === 1 ? " phrase" : " phrases"));
+    setMsg("Added " + parts.join(" and ") + (toLocal && sync.mode === "cloud" ? " (kept on this device only)" : "") + "." + why, "ok");
+    renderAll();
+  }
+  $("#doImport").addEventListener("click", () => {
+    const v = $("#importBox").value;
+    if (!v.trim()) { setMsg("Paste the cards first.", "err"); return; }
+    importText(v);
+  });
+  $("#fileIn").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => importText(String(r.result || ""));
+    r.onerror = () => setMsg("Could not read that file.", "err");
+    r.readAsText(f); e.target.value = "";
+  });
+
+  /* ---------- start ---------- */
+  (function drawTrees() {
+    const H = 34, hs = [22, 30, 18, 34, 26, 20, 32, 24];
+    let x = -6, i = 0, d = "";
+    while (x < 500) { const h = hs[i % hs.length], w = h * 0.7; d += "M" + x + " " + H + " L" + (x + w / 2) + " " + (H - h) + " L" + (x + w) + " " + H + "Z"; x += w * 0.75; i++; }
+    $("#trees").innerHTML = '<path d="' + d + '"/>' +
+      '<g transform="translate(520 0)"><rect x="-2" y="24" width="5" height="10" rx="2" style="fill:var(--surface-2)"/><path d="M-10 25 a12 11 0 0 1 24 0z" style="fill:var(--berry)"/><circle cx="-3" cy="20" r="2" fill="#fff0d9"/><circle cx="6" cy="22" r="1.6" fill="#fff0d9"/></g>';
+  })();
+  rebuildCards(); rebuildProgress(); buildQueue(); renderAll();
+
+  /* Cards bundled with the app. */
+  fetch("cards.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
+    if (!j) return;
+    dbCards = j.cards || {}; dbPhrases = j.phrases || {};
+    rebuildCards();
+    if (!started && !revealed) buildQueue();
+    renderAll();
+  }).catch(() => {});
+
+  /* ---------- backup and restore ---------- */
+  function setBackupMsg(t, cls) { const m = $("#backupMsg"); m.textContent = t; m.className = "msg " + (cls || ""); }
+  $("#doBackup").addEventListener("click", () => {
+    const data = { app: "hanzi-hearth", version: 1, exported: new Date().toISOString(), settings, progress: localProgress, cards: localCards, phrases: localPhrases };
+    try {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = "hanzi-hearth-backup-" + today() + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setBackupMsg("Backup saved to your Downloads.", "ok");
+    } catch (e) { setBackupMsg("Could not save the backup file.", "err"); }
+  });
+  function restoreBackup(textIn) {
+    let b;
+    try { b = JSON.parse(textIn); } catch (e) { setBackupMsg("That file is not a Hanzi Hearth backup.", "err"); return; }
+    if (!b || b.app !== "hanzi-hearth" || typeof b.progress !== "object") { setBackupMsg("That file is not a Hanzi Hearth backup.", "err"); return; }
+    let nProg = 0, nCards = 0;
+    Object.entries(b.progress || {}).forEach(([id, p]) => {
+      if (!p || typeof p !== "object" || typeof p.due !== "string") return;
+      const mine = localProgress[id];
+      if (!mine || (p.seen || "") > (mine.seen || "")) { localProgress[id] = p; nProg++; }
+    });
+    [["cards", localCards], ["phrases", localPhrases]].forEach(([k, store]) => {
+      Object.entries(b[k] || {}).forEach(([id, c]) => { if (normalize(c)) { store[id] = c; nCards++; } });
+    });
+    if (b.settings && Number.isFinite(b.settings.newPerDay)) settings.newPerDay = Math.min(30, Math.max(1, b.settings.newPerDay));
+    ls.set("hh.progress", localProgress); ls.set("hh.cards", localCards); ls.set("hh.phrases", localPhrases); ls.set("hh.settings", settings);
+    rebuildCards(); rebuildProgress(); buildQueue(); renderAll();
+    setBackupMsg("Restored progress for " + nProg + (nProg === 1 ? " card" : " cards") + (nCards ? " and " + nCards + " added cards" : "") + ".", "ok");
+  }
+  $("#restoreIn").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => restoreBackup(String(r.result || ""));
+    r.onerror = () => setBackupMsg("Could not read that file.", "err");
+    r.readAsText(f); e.target.value = "";
+  });
+
+  /* ---------- offline app ---------- */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>
